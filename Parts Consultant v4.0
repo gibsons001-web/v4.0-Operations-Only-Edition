@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Pocket Parts Manager – v4.0 (Ops Only)</title>
+<meta name="theme-color" content="#0ea5e9"/>
+<style>
+  :root{
+    --bg:#f6f7fb;--card:#fff;--muted:#6b7280;--text:#0f172a;--border:#e5e7eb;
+    --accent:#0ea5e9;--accent-2:#8b5cf6;--good:#22c55e;--warn:#f59e0b;--bad:#ef4444;
+    --shadow:0 10px 30px rgba(2,6,23,.08);--radius:16px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,Segoe UI,Roboto,sans-serif}
+  h1,h2,h3{margin:0 0 8px}
+  .topbar{position:sticky;top:0;z-index:20;background:linear-gradient(90deg,var(--accent),var(--accent-2));color:#fff;padding:14px 16px;box-shadow:var(--shadow)}
+  .brand{display:flex;gap:12px;align-items:center}
+  .brand .logo{font-size:26px}
+  .brand h1{font-size:18px;font-weight:800}
+  .brand .subtitle{font-size:12px;opacity:.9}
+  .container{max-width:1100px;margin:16px auto;padding:0 12px 84px}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow);transition:transform .2s}
+  .card:hover{transform:translateY(-2px)}
+  .muted{color:var(--muted)} .tiny{font-size:12px} .small{font-size:13px}
+  .grid-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+  .grid-3{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+  .btn{appearance:none;border:none;border-radius:12px;padding:10px 14px;font-weight:700;cursor:pointer}
+  .btn.primary{background:var(--accent);color:#fff}
+  .btn.ghost{background:#fff;border:1px solid var(--border);color:var(--text)}
+  .btn:active{transform:translateY(1px)}
+  .file-drop{display:flex;align-items:center;justify-content:center;border:2px dashed var(--border);border-radius:var(--radius);padding:18px 14px;background:linear-gradient(180deg,#fff,#fafafa);min-height:72px;text-align:center;cursor:pointer}
+  .file-drop input{display:none}
+  .pill{display:inline-flex;gap:6px;align-items:center;padding:4px 10px;border-radius:999px;border:1px solid var(--border);font-size:11px}
+  .pill.good{background:#ecfdf5;color:#065f46;border-color:#a7f3d0}
+  .pill.warn{background:#fffbeb;color:#78350f;border-color:#fde68a}
+  .pill.bad{background:#fef2f2;color:#7f1d1d;border-color:#fecaca}
+  .pill.mid{background:#eff6ff;color:#1e3a8a;border-color:#93c5fd}
+  .table-wrap{overflow:auto;border:1px solid var(--border);border-radius:12px;background:#fff}
+  table{width:100%;border-collapse:separate;border-spacing:0}
+  thead th{position:sticky;top:0;background:#f8fafc;color:#334155;font-size:12px;text-align:left;padding:10px;border-bottom:1px solid var(--border)}
+  tbody td{border-bottom:1px solid var(--border);padding:10px;font-size:13px}
+  tbody tr:hover{background:#fafafa}
+  td.small{word-break:break-word}
+  .nav{position:fixed;left:0;right:0;bottom:0;height:64px;background:#fff;border-top:1px solid var(--border);display:grid;grid-auto-flow:column;grid-auto-columns:minmax(74px,1fr);overflow-x:auto;-webkit-overflow-scrolling:touch;z-index:30}
+  .nav::-webkit-scrollbar{display:none}
+  .nav button{background:transparent;border:none;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;color:var(--muted);gap:2px;font-weight:600}
+  .nav button .ico{display:block;margin-bottom:2px}
+  .nav button svg{width:28px;height:28px}
+  .nav button.active{color:var(--accent)}
+  .nav button.active svg{filter:drop-shadow(0 2px 6px rgba(14,165,233,.35))}
+  .fab{position:fixed;right:18px;bottom:84px;width:56px;height:56px;border:none;border-radius:50%;background:linear-gradient(180deg,var(--accent-2),var(--accent));color:#fff;font-weight:900;font-size:22px;box-shadow:0 12px 24px rgba(2,6,23,.22);cursor:pointer;z-index:35;animation:pulse 3s ease-in-out infinite;opacity:.5}
+  @keyframes pulse{0%{transform:translateY(0) scale(1)}50%{transform:translateY(-1px) scale(1.02)}100%{transform:translateY(0) scale(1)}}
+  .section{display:none;gap:12px}
+  .section.active{display:grid}
+  .fade-in{animation:fade .25s ease-out}
+  @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+  .input{width:100%;background:#fff;border:1px solid var(--border);border-radius:12px;color:var(--text);padding:10px;min-height:40px}
+  #tab-settings label{display:grid;gap:6px}
+  #tab-settings h2{margin-bottom:6px}
+  #tab-settings .grid-3{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">🧰</div>
+    <div>
+      <h1>Pocket Parts Manager</h1>
+      <div class="subtitle">Stocking • SOP • Obsolescence • Counts • Phase In/Out</div>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+  <!-- DASHBOARD -->
+  <section id="tab-dashboard" class="section active fade-in">
+    <div class="card">
+      <h2>Summary</h2>
+      <p class="tiny muted">Tap <b>Compute</b> to refresh tiles below. Use Uploads to load CSVs.</p>
+      <div id="summaryGrid" class="grid-3"></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h3>Quick actions</h3>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+          <button id="openUploads1" class="btn ghost">Add files</button>
+          <button id="downloadTemplates1" class="btn ghost">Download templates</button>
+          <button id="printReport1" class="btn ghost">Print report</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Status</h3>
+        <div id="statusBadges" class="small" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- UPLOADS -->
+  <section id="tab-uploads" class="section fade-in">
+    <div class="card">
+      <h2>Core files</h2>
+      <div class="grid-2">
+        <label class="file-drop">Inventory Detail / List CSV (QOH, Cost, Last Sold)
+          <input id="file_inv" type="file" accept=".csv,text/csv,application/vnd.ms-excel,application/csv,text/plain"/>
+        </label>
+        <label class="file-drop">Sales History (12 months) CSV
+          <input id="file_sales" type="file" accept=".csv,text/csv,application/vnd.ms-excel,application/csv,text/plain"/>
+        </label>
+      </div>
+      <p class="tiny muted">Stocking + Phase In/Out use <b>Inventory</b> + <b>Sales</b>. Obsolescence can run with <b>Inventory only</b>.</p>
+      <p class="tiny muted" style="margin-top:6px">👉 You can use <b>SOP</b> with only the SOP file, and <b>Counts</b> with Inventory + Counts.</p>
+    </div>
+
+    <div class="card">
+      <h2>Optional files</h2>
+      <div class="grid-3">
+        <label class="file-drop">SOP / Special Orders CSV
+          <input id="file_sop" type="file" accept=".csv,text/csv,application/vnd.ms-excel,application/csv,text/plain"/>
+        </label>
+        <label class="file-drop">Physical Counts CSV
+          <input id="file_counts" type="file" accept=".csv,text/csv,application/vnd.ms-excel,application/csv,text/plain"/>
+        </label>
+        <label class="file-drop">Returns / RGA / Transfers CSV (optional)
+          <input id="file_ret" type="file" accept=".csv,text/csv,application/vnd.ms-excel,application/csv,text/plain"/>
+        </label>
+      </div>
+      <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
+        <button id="downloadTemplates" class="btn ghost">Download CSV templates</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- STOCKING (incl. Phase In/Out) -->
+  <section id="tab-stocking" class="section fade-in">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+        <div>
+          <h2>Stocking recommendations</h2>
+          <p class="tiny muted">Based on 12M sales history + current QOH + thresholds & phase rules.</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button id="btnComputeStocking" class="btn primary">Compute</button>
+          <button id="btnExportStocking" class="btn ghost">Export CSV</button>
+        </div>
+      </div>
+      <div class="table-wrap" style="margin-top:10px">
+        <table id="stockingTable"><thead></thead><tbody></tbody></table>
+      </div>
+    </div>
+  </section>
+
+  <!-- SOP -->
+  <section id="tab-sop" class="section fade-in">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+        <div>
+          <h2>Special Orders (SOP)</h2>
+          <p class="tiny muted">Aging, deposits, and next actions.</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button id="btnComputeSOP" class="btn primary">Analyze</button>
+          <button id="btnExportSOP" class="btn ghost">Export CSV</button>
+        </div>
+      </div>
+      <div class="table-wrap" style="margin-top:10px">
+        <table id="sopTable"><thead></thead><tbody></tbody></table>
+      </div>
+    </div>
+  </section>
+
+  <!-- COUNTS -->
+  <section id="tab-counts" class="section fade-in">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+        <div>
+          <h2>Physical counts</h2>
+          <p class="tiny muted">Compare count sheets vs system QOH; see variances and value.</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button id="btnComputeCounts" class="btn primary">Compare</button>
+          <button id="btnExportCounts" class="btn ghost">Export CSV</button>
+        </div>
+      </div>
+      <div class="table-wrap" style="margin-top:10px">
+        <table id="countsTable"><thead></thead><tbody></tbody></table>
+      </div>
+    </div>
+  </section>
+
+  <!-- OBSOLESCENCE -->
+  <section id="tab-obsolescence" class="section fade-in">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+        <div>
+          <h2>Obsolescence & write-offs</h2>
+          <p class="tiny muted">Aging buckets from last sold; exposure & suggested actions.</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button id="btnComputeObs" class="btn primary">Analyze</button>
+          <button id="btnExportObs" class="btn ghost">Export CSV</button>
+        </div>
+      </div>
+      <div class="table-wrap" style="margin-top:10px">
+        <table id="obsTable"><thead></thead><tbody></tbody></table>
+      </div>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="tab-settings" class="section fade-in">
+    <div class="card">
+      <h2>Rules & thresholds</h2>
+      <div class="grid-3" style="margin-top:8px">
+        <label>Understock target days of cover
+          <input id="set_understockTargetDays" class="input" type="number" min="1" max="365" step="1"/>
+        </label>
+        <label>Overstock months of cover >
+          <input id="set_overstockMonths" class="input" type="number" min="1" max="60" step="1"/>
+        </label>
+        <label>Phase-IN: min sales in last N months
+          <input id="set_phaseInSales" class="input" type="number" min="0" step="1" placeholder="e.g., 3"/>
+        </label>
+        <label>Phase-IN: N months window
+          <input id="set_phaseInWindow" class="input" type="number" min="1" max="24" step="1" placeholder="e.g., 4"/>
+        </label>
+        <label>Phase-OUT: no sale for ≥ months
+          <input id="set_phaseOutMonths" class="input" type="number" min="1" max="60" step="1" placeholder="e.g., 12"/>
+        </label>
+        <label>Obsolete if no sale in (months)
+          <input id="set_obsoleteMonths" class="input" type="number" min="1" max="60" step="1"/>
+        </label>
+        <label>SOP aging (days)
+          <input id="set_sopAgingDays" class="input" type="number" min="1" max="180" step="1"/>
+        </label>
+        <label>High-value threshold ($)
+          <input id="set_highValue" class="input" type="number" min="0" step="1"/>
+        </label>
+        <label>Close date (YYYY-MM-DD, optional for aging)
+          <input id="set_closeDate" class="input" type="text" placeholder="2025-08-31"/>
+        </label>
+      </div>
+      <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
+        <button id="saveSettings" class="btn primary">Save settings</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- Bottom Navigation -->
+<nav class="nav">
+  <button data-tab="dashboard" class="active">
+    <span class="ico" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 10v9h5v-6h4v6h5v-9"/></svg>
+    </span><span class="tiny">Home</span>
+  </button>
+  <button data-tab="uploads">
+    <span class="ico" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 16V3"/><path d="m7 8 5-5 5 5"/><rect x="3" y="16" width="18" height="5" rx="2"/></svg>
+    </span><span class="tiny">Uploads</span>
+  </button>
+  <button data-tab="stocking">
+    <span class="ico" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73L13 2.27a2 2 0 0 0-2 0L4 6.27A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="M3.3 7h17.4"/><path d="M12 22V7"/></svg>
+    </span><span class="tiny">Stocking</span>
+  </button>
+  <button data-tab="sop">
+    <span class="ico" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v7"/><path d="m3 10 9 5 9-5"/></svg>
+    </span><span class="tiny">SOP</span>
+  </button>
+  <button data-tab="counts">
+    <span class="ico" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 3H8a2 2 0 0 0-2 2v14l6-3 6 3V5a2 2 0 0 0-2-2Z"/><path d="M9 7h6"/></svg>
+    </span><span class="tiny">Counts</span>
+  </button>
+  <button data-tab="obsolescence">
+    <span class="ico" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-9-9"/><path d="M21 3v7h-7"/></svg>
+    </span><span class="tiny">Obsolete</span>
+  </button>
+  <button data-tab="settings">
+    <span class="ico" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83"/></svg>
+    </span><span class="tiny">Settings</span>
+  </button>
+</nav>
+
+<!-- Floating Compute Button -->
+<button id="fabCompute" class="fab" title="Compute">▶</button>
+
+<script>
+  // ---------- State & settings ----------
+  const settingsKey = 'ppm_v4_settings';
+  const defaults = {
+    understockTargetDays:45,
+    overstockMonths:6,
+    phaseInSales:3,
+    phaseInWindow:4,
+    phaseOutMonths:12,
+    obsoleteMonths:10,
+    sopAgingDays:14,
+    highValue:300,
+    closeDate:''
+  };
+  const S = loadSettings();
+  function loadSettings(){ try{return {...defaults, ...(JSON.parse(localStorage.getItem(settingsKey))||{})}}catch{return {...defaults}} }
+  function saveSettings(){ localStorage.setItem(settingsKey, JSON.stringify(S)); }
+  function bindSettings(){
+    elSet('set_understockTargetDays', S.understockTargetDays);
+    elSet('set_overstockMonths', S.overstockMonths);
+    elSet('set_phaseInSales', S.phaseInSales);
+    elSet('set_phaseInWindow', S.phaseInWindow);
+    elSet('set_phaseOutMonths', S.phaseOutMonths);
+    elSet('set_obsoleteMonths', S.obsoleteMonths);
+    elSet('set_sopAgingDays', S.sopAgingDays);
+    elSet('set_highValue', S.highValue);
+    elSet('set_closeDate', S.closeDate);
+  }
+  function elSet(id,v){ const el=document.getElementById(id); if(el) el.value=v??''; }
+  function elStr(id){ const el=document.getElementById(id); return el? String(el.value||'').trim():''; }
+  function elNum(id,def=0){ const v=parseFloat(elStr(id).replace(/[$, ]/g,'')); return isFinite(v)?v:def; }
+
+  // ---------- Tabs ----------
+  const tabs=['dashboard','uploads','stocking','sop','counts','obsolescence','settings'];
+  const navButtons = document.querySelectorAll('.nav button');
+  navButtons.forEach(btn=>btn.addEventListener('click',()=>switchTab(btn.dataset.tab)));
+  function switchTab(name){
+    tabs.forEach(t=>document.getElementById('tab-'+t).classList.toggle('active', t===name));
+    navButtons.forEach(b=>b.classList.toggle('active', b.dataset.tab===name));
+    if(name==='settings') bindSettings();
+  }
+  document.getElementById('openUploads1').onclick = ()=> switchTab('uploads');
+
+  // ---------- File inputs ----------
+  const picks = {
+    inv: document.getElementById('file_inv'),
+    sales: document.getElementById('file_sales'),
+    sop: document.getElementById('file_sop'),
+    counts: document.getElementById('file_counts'),
+    ret: document.getElementById('file_ret'),
+  };
+  const data = { inv:null, sales:null, sop:null, counts:null, ret:null };
+
+  for (const [k,input] of Object.entries(picks)){
+    const tile = input.closest('.file-drop');
+    tile.style.cursor='pointer'; tile.tabIndex=0; tile.role='button';
+    tile.addEventListener('click',()=>input.click());
+    tile.addEventListener('keydown',(e)=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); input.click(); } });
+
+    const hint=document.createElement('div'); hint.className='tiny muted'; hint.style.marginTop='6px'; hint.textContent='Tap to select a CSV • or paste';
+    const paste=document.createElement('button'); paste.type='button'; paste.className='tiny';
+    paste.style.cssText='margin-top:6px;border:none;background:transparent;color:#0ea5e9;text-decoration:underline;cursor:pointer;';
+    paste.textContent='Paste CSV'; paste.addEventListener('click',ev=>{ev.stopPropagation(); openPasteDialog(k);});
+    tile.appendChild(hint); tile.appendChild(paste);
+
+    input.addEventListener('change', async e=>{
+      const f=e.target.files?.[0]; if(!f) return;
+      try{
+        let text=''; try{text=await f.text();}catch{text=await readFileAsText(f);}
+        const rows=parseCSV(text); if(!rows||rows.length<2) throw new Error('No rows detected.');
+        data[k]=rows; showLoaded(tile); updateStatus();
+      }catch(err){ showError(tile, err?.message||'Could not read file'); alert('Could not read that CSV.\nTips:\n• Move file to Internal Storage > Downloads.\n• Ensure it is plain .csv (not .xlsx).\n• Try “Paste CSV”.'); }
+    });
+  }
+  function readFileAsText(file){ return new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>res(String(r.result||'')); r.onerror=()=>rej(r.error||new Error('FileReader error')); r.readAsText(file); }); }
+  function showLoaded(tile){ tile.querySelector('.errBadge')?.remove(); tile.querySelector('.okBadge')?.remove(); const ok=document.createElement('span'); ok.className='tiny pill good okBadge'; ok.style.marginLeft='8px'; ok.textContent='Loaded'; tile.appendChild(ok); }
+  function showError(tile,msg){ tile.querySelector('.okBadge')?.remove(); tile.querySelector('.errBadge')?.remove(); const er=document.createElement('span'); er.className='tiny pill bad errBadge'; er.style.marginLeft='8px'; er.textContent='Error'; er.title=msg||'Error'; tile.appendChild(er); }
+
+  function updateStatus(){
+    const stat=document.getElementById('statusBadges'); stat.innerHTML='';
+    const entries=[
+      ['Inventory', !!data.inv], ['Sales', !!data.sales],
+      ['SOP', !!data.sop], ['Counts', !!data.counts], ['Returns', !!data.ret]
+    ];
+    for(const [label,ok] of entries){
+      const span=document.createElement('span'); span.className='pill ' + (ok?'good':'warn');
+      span.textContent = ok ? `${label}: loaded` : `${label}: not loaded`;
+      stat.appendChild(span);
+    }
+    // Compute FAB: enable if ANY runnable dataset is present
+    const fab=document.getElementById('fabCompute');
+    const runnable = (data.inv && data.sales) || (data.inv) || (data.sop) || (data.inv && data.counts);
+    fab.disabled = !runnable;
+    fab.style.opacity = runnable ? '1' : '.5';
+  }
+
+  // Paste dialog
+  const pasteDialog = (()=> {
+    const html = `
+      <dialog id="pasteDialog" style="border:none;border-radius:16px;max-width:720px;width:92%;padding:0">
+        <form method="dialog" class="card" style="margin:0">
+          <h3 style="margin-bottom:8px">Paste CSV</h3>
+          <p class="tiny muted" style="margin-top:-4px">Paste raw CSV rows (first line = headers).</p>
+          <div class="grid-2" style="margin:8px 0">
+            <label>Target slot
+              <select id="pasteTarget" class="input">
+                <option value="inv">Inventory Detail / List</option>
+                <option value="sales">Sales History (12M)</option>
+                <option value="sop">SOP / Special Orders</option>
+                <option value="counts">Physical Counts</option>
+                <option value="ret">Returns / RGA / Transfers</option>
+              </select>
+            </label>
+          </div>
+          <textarea id="pasteText" class="input" rows="10" placeholder="PartNumber,Description,QOH,Cost,Bin,Last_Sold&#10;04152-YZZA1,Oil Filter,120,3.50,A-01,2025-08-15"></textarea>
+          <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px">
+            <button value="cancel" class="btn ghost">Cancel</button>
+            <button id="pasteApply" value="default" class="btn primary">Load CSV</button>
+          </div>
+        </form>
+      </dialog>`;
+    const wrap=document.createElement('div'); wrap.innerHTML=html; document.body.appendChild(wrap.firstElementChild);
+    return document.getElementById('pasteDialog');
+  })();
+  const pasteText = document.getElementById('pasteText');
+  const pasteTarget = document.getElementById('pasteTarget');
+  function openPasteDialog(key){ pasteTarget.value=key; pasteText.value=''; pasteDialog.showModal(); }
+  document.getElementById('pasteApply').addEventListener('click',(e)=>{
+    e.preventDefault();
+    try{
+      const t=pasteText.value||''; const rows=parseCSV(t); if(!rows||rows.length<2) throw new Error('No rows detected.');
+      const k=pasteTarget.value; data[k]=rows; const tile=picks[k].closest('.file-drop'); showLoaded(tile); updateStatus(); pasteDialog.close(); pasteText.value='';
+    }catch(err){ alert('Paste failed: '+(err?.message||'Invalid CSV')); }
+  });
+
+  // ---------- Actions ----------
+  document.getElementById('printReport1').addEventListener('click',()=>window.print());
+  document.getElementById('downloadTemplates').addEventListener('click', downloadAllTemplates);
+  document.getElementById('downloadTemplates1').addEventListener('click', downloadAllTemplates);
+  document.getElementById('saveSettings').addEventListener('click', ()=>{
+    S.understockTargetDays = elNum('set_understockTargetDays', defaults.understockTargetDays);
+    S.overstockMonths = elNum('set_overstockMonths', defaults.overstockMonths);
+    S.phaseInSales = elNum('set_phaseInSales', defaults.phaseInSales);
+    S.phaseInWindow = elNum('set_phaseInWindow', defaults.phaseInWindow);
+    S.phaseOutMonths = elNum('set_phaseOutMonths', defaults.phaseOutMonths);
+    S.obsoleteMonths = elNum('set_obsoleteMonths', defaults.obsoleteMonths);
+    S.sopAgingDays = elNum('set_sopAgingDays', defaults.sopAgingDays);
+    S.highValue = elNum('set_highValue', defaults.highValue);
+    S.closeDate = elStr('set_closeDate');
+    saveSettings(); alert('Settings saved');
+  });
+
+  // FAB = compute what we can and return to Dashboard
+  document.getElementById('fabCompute').addEventListener('click', ()=>{
+    try{
+      if(data.inv && data.sales){ // stocking
+        const recs = computeStocking(table(data.inv), mapSalesTall(table(data.sales)), S);
+        renderStocking(recs);
+      }
+      if(data.inv){ // obsolescence
+        renderObsolescence(computeObsolescence(table(data.inv), S));
+      }
+      if(data.sop){ // SOP
+        renderSOP(computeSOP(table(data.sop), S));
+      }
+      if(data.inv && data.counts){ // counts
+        renderCounts(computeCounts(table(data.inv), mapCounts(table(data.counts))));
+      }
+      renderSummaryTiles(); switchTab('dashboard');
+    }catch(err){ alert('Compute error: '+err.message); }
+  });
+
+  // Buttons per page
+  document.getElementById('btnComputeStocking').addEventListener('click', ()=>{
+    if(!data.inv){ alert('Load Inventory CSV first.'); switchTab('uploads'); return; }
+    if(!data.sales){ alert('Load Sales History (12 months) first.'); switchTab('uploads'); return; }
+    const recs = computeStocking(table(data.inv), mapSalesTall(table(data.sales)), S);
+    renderStocking(recs); switchTab('stocking');
+  });
+  document.getElementById('btnExportStocking').addEventListener('click', ()=>{
+    if(!window._stocking || window._stocking.length===0) return;
+    const headers=['Part','QOH','Sales12','MonthlyAvg','TargetMin','TargetMax','OrderQty','ExcessQty','Exposure$','PhaseStatus'];
+    const lines=[headers.join(',')].concat(window._stocking.map(r=>[
+      r.part,r.qoh,r.sales12,r.mAvg.toFixed(2),r.targetMin,r.targetMax,r.orderQty,r.excessQty,r.valueExposure.toFixed(2),r.phase
+    ].join(',')));
+    downloadText(lines.join('\n'),'stocking_'+ts()+'.csv','text/csv');
+  });
+
+  document.getElementById('btnComputeSOP').addEventListener('click', ()=>{
+    if(!data.sop){ alert('Load SOP CSV first.'); switchTab('uploads'); return; }
+    renderSOP(computeSOP(table(data.sop), S)); switchTab('sop');
+  });
+  document.getElementById('btnExportSOP').addEventListener('click', ()=>{
+    if(!window._sop || window._sop.length===0) return;
+    const headers=['SO','Customer','Part','Qty','Deposit','Ext','AgeDays','Status','Suggestion'];
+    const lines=[headers.join(',')].concat(window._sop.map(r=>[
+      r.so,r.customer||'',r.part||'',r.qty||'',r.deposit.toFixed(2),r.ext.toFixed(2),r.ageDays,r.status,r.suggestion.replace(/,/g,';')
+    ].join(',')));
+    downloadText(lines.join('\n'),'sop_'+ts()+'.csv','text/csv');
+  });
+
+  document.getElementById('btnComputeCounts').addEventListener('click', ()=>{
+    if(!data.inv){ alert('Load Inventory CSV first.'); switchTab('uploads'); return; }
+    if(!data.counts){ alert('Load Physical Counts CSV first.'); switchTab('uploads'); return; }
+    renderCounts(computeCounts(table(data.inv), mapCounts(table(data.counts)))); switchTab('counts');
+  });
+  document.getElementById('btnExportCounts').addEventListener('click', ()=>{
+    if(!window._counts || window._counts.length===0) return;
+    const headers=['Part','SystemQOH','Counted','Diff','Value$'];
+    const lines=[headers.join(',')].concat(window._counts.map(r=>[r.part,r.qoh,r.counted,r.diff,r.value.toFixed(2)].join(',')));
+    downloadText(lines.join('\n'),'counts_'+ts()+'.csv','text/csv');
+  });
+
+  document.getElementById('btnComputeObs').addEventListener('click', ()=>{
+    if(!data.inv){ alert('Load Inventory CSV first.'); switchTab('uploads'); return; }
+    renderObsolescence(computeObsolescence(table(data.inv), S)); switchTab('obsolescence');
+  });
+  document.getElementById('btnExportObs').addEventListener('click', ()=>{
+    if(!window._obs || window._obs.length===0) return;
+    const headers=['Part','QOH','Cost','Value','LastSold','Bucket'];
+    const lines=[headers.join(',')].concat(window._obs.map(r=>[r.part,r.qoh,r.cost, r.value.toFixed(2), r.lastSold, r.bucket].join(',')));
+    downloadText(lines.join('\n'),'obsolescence_'+ts()+'.csv','text/csv');
+  });
+
+  // ---------- Summary tiles ----------
+  function renderSummaryTiles(){
+    const grid=document.getElementById('summaryGrid'); grid.innerHTML='';
+    const tiles=[];
+    if(window._stocking && window._stocking.length){
+      const toOrder = window._stocking.filter(r=>r.orderQty>0).length;
+      const excess = window._stocking.reduce((a,b)=>a+b.valueExposure,0);
+      tiles.push(['Stocking: lines to order', toOrder, 'Based on target days of cover']);
+      tiles.push(['Stocking: excess exposure', excess, 'QOH above cap * cost']);
+    }
+    if(window._sop && window._sop.length){
+      const agingOver = window._sop.filter(r=>r.ageDays > (S.sopAgingDays||14)).length;
+      tiles.push(['SOP aging > threshold', agingOver, 'Items needing follow-up']);
+    }
+    if(window._counts && window._counts.length){
+      const varianceVal = window._counts.reduce((a,b)=>a+Math.abs(b.value),0);
+      tiles.push(['Counts: total variance $', varianceVal, 'Absolute value of differences']);
+    }
+    if(window._obs && window._obs.length){
+      const obsVal = window._obs.reduce((a,b)=>a+b.value,0);
+      tiles.push(['Obsolescence exposure', obsVal, 'Value of aged/no-sale stock']);
+    }
+    for(const [label,val,sub] of tiles){
+      const div=document.createElement('div'); div.className='card';
+      const isMoney = typeof val==='number' && label.toLowerCase().includes('exposure');
+      div.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+        <div><div style="font-weight:800;font-size:16px">${label}</div><div class="tiny muted">${sub||''}</div></div>
+        <span class="pill mid">${isMoney?fmtMoney(val):val}</span></div>`;
+      grid.appendChild(div);
+    }
+  }
+
+  // ---------- Stocking (with Phase In/Out) ----------
+  function mapSalesTall(tableObj){
+    const h=tableObj.headers.map(x=>x.toLowerCase().replace(/\s+/g,''));
+    const iP=h.findIndex(x=>/part/.test(x));
+    const iM=h.findIndex(x=>/month/.test(x));
+    const iQ=h.findIndex(x=>/qty|quantity/.test(x));
+    if(iP<0||iM<0||iQ<0) return {};
+    const recs={};
+    for(const r of tableObj.rows){
+      const p=String(r[iP]||'').trim();
+      const m=String(r[iM]||'').trim();
+      const q=toNum(r[iQ]);
+      if(!p||!m) continue;
+      (recs[p] ||= []).push({month:m, qty:q});
+    }
+    for(const k of Object.keys(recs)){ recs[k].sort((a,b)=>a.month>b.month?1:-1); recs[k]=recs[k].slice(-12); }
+    return recs;
+  }
+  function computeStocking(invTable, salesTall, S){
+    const mInv=mapInventory(invTable.headers);
+    const invRows=invTable.rows.map(r=>({part:strf(r,mInv.part), qoh:numf(r,mInv.qoh), cost:numf(r,mInv.cost), lastSold:datef(r,mInv.lastSold)}));
+    const underDays=S.understockTargetDays||45, overMonths=S.overstockMonths||6;
+    const phaseInSales=S.phaseInSales||3, phaseInWindow=S.phaseInWindow||4, phaseOutMonths=S.phaseOutMonths||12;
+    const today = S.closeDate? (parseDate(S.closeDate)||new Date()) : new Date();
+
+    const out=[];
+    for(const it of invRows){
+      if(!it.part) continue;
+      const hist = salesTall[it.part] || [];
+      const total12 = hist.reduce((a,b)=>a+(b.qty||0),0);
+      const mAvg = total12/12;
+      const daily = mAvg/30;
+
+      const recentWindow = hist.slice(-phaseInWindow);
+      const recentSales = recentWindow.reduce((a,b)=>a+(b.qty||0),0);
+
+      const monthsSince = monthsBetween(it.lastSold, today);
+      const phase =
+        (recentSales>=phaseInSales) ? 'PHASE IN' :
+        (monthsSince!=null && monthsSince>=phaseOutMonths) ? 'PHASE OUT' :
+        'MAINTAIN';
+
+      const targetMin = Math.ceil(daily * underDays);
+      const targetMax = Math.ceil(mAvg * overMonths);
+      const orderQty  = Math.max(0, targetMin - it.qoh);
+      const excessQty = Math.max(0, it.qoh - targetMax);
+      const exposure  = excessQty * it.cost;
+
+      if(total12>0 || it.qoh>0){
+        out.push({ part:it.part, qoh:it.qoh, sales12:total12, mAvg, targetMin, targetMax, orderQty, excessQty, valueExposure:exposure, phase });
+      }
+    }
+    out.sort((a,b)=> (b.orderQty - a.orderQty) || (b.excessQty - a.excessQty));
+    return out;
+  }
+  function renderStocking(rows){
+    window._stocking=rows;
+    const el=document.getElementById('stockingTable');
+    const thead='<tr>'+['Part','QOH','Sales12','Monthly Avg','Target Min','Target Max','Order Qty','Excess Qty','Exposure $','Phase'].map(h=>`<th>${h}</th>`).join('')+'</tr>';
+    const tbody=rows.map(r=>`<tr>
+      <td>${r.part}</td><td>${r.qoh}</td><td>${r.sales12}</td>
+      <td>${r.mAvg.toFixed(2)}</td><td>${r.targetMin}</td><td>${r.targetMax}</td>
+      <td><b>${r.orderQty}</b></td><td>${r.excessQty}</td><td>${fmtMoney(r.valueExposure)}</td><td>${r.phase}</td>
+    </tr>`).join('');
+    el.querySelector('thead').innerHTML=thead; el.querySelector('tbody').innerHTML=tbody;
+  }
+
+  // ---------- SOP ----------
+  function computeSOP(sopTable,S){
+    const h=sopTable.headers.map(x=>x.toLowerCase().replace(/\s+/g,''));
+    const iSO=h.findIndex(x=>/so|order/.test(x));
+    const iArr=h.findIndex(x=>/arrived|here|received/.test(x));
+    const iClosed=h.findIndex(x=>/closed|complete|done/.test(x));
+    const iQty=h.findIndex(x=>/qty|quantity/.test(x));
+    const iCost=h.findIndex(x=>/^cost$|unitcost/.test(x));
+    const iExt=h.findIndex(x=>/ext|amount|extended/.test(x));
+    const iDep=h.findIndex(x=>/deposit/.test(x));
+    const iCust=h.findIndex(x=>/cust|customer/.test(x));
+    const iPart=h.findIndex(x=>/part/.test(x));
+    const today = S.closeDate? (parseDate(S.closeDate)||new Date()) : new Date();
+    const ageDaysTh = S.sopAgingDays||14;
+
+    const out=[];
+    for(const r of sopTable.rows){
+      const so = strf(r,iSO);
+      if(!so) continue;
+      const qty = numf(r,iQty), cost=numf(r,iCost), ext = numf(r,iExt) || (qty*cost);
+      const dep = numf(r,iDep);
+      const arrived = truthy(strf(r,iArr)); const closed = truthy(strf(r,iClosed));
+      const customer = strf(r,iCust); const part=strf(r,iPart);
+      // If there is a date column we’re not mapping, we can’t age precisely; treat as open and approximate:
+      const ageDays = 0; // unknown without explicit date; left as 0 for now unless your SOP has Date column
+      let status = (closed?'Closed':(arrived?'Arrived':'Open'));
+      let suggestion = '';
+      if(!arrived && !closed){
+        const outstanding = Math.max(ext - dep, 0);
+        suggestion = outstanding>0 ? 'Follow-up, confirm ETA; reschedule or refund if stale' : 'Follow-up to confirm arrival';
+      } else if(arrived && !closed){
+        suggestion = 'Notify customer, schedule pickup/install, then close';
+      } else if(closed){
+        suggestion = 'No action';
+      }
+      out.push({ so, customer, part, qty, deposit:dep||0, ext:ext||0, ageDays, status, suggestion });
+    }
+    return out;
+  }
+  function renderSOP(rows){
+    window._sop=rows;
+    const el=document.getElementById('sopTable');
+    const thead='<tr>'+['SO','Customer','Part','Qty','Deposit','Ext','Age (days)','Status','Suggestion'].map(h=>`<th>${h}</th>`).join('')+'</tr>';
+    const tbody=rows.map(r=>`<tr>
+      <td>${r.so}</td><td>${r.customer||''}</td><td>${r.part||''}</td><td>${r.qty||''}</td>
+      <td>${fmtMoney(r.deposit)}</td><td>${fmtMoney(r.ext)}</td><td>${r.ageDays}</td><td>${r.status}</td>
+      <td class="small">${r.suggestion}</td>
+    </tr>`).join('');
+    el.querySelector('thead').innerHTML=thead; el.querySelector('tbody').innerHTML=tbody;
+  }
+
+  // ---------- Counts ----------
+  function mapCounts(tableObj){
+    const h=tableObj.headers.map(x=>x.toLowerCase().replace(/\s+/g,''));
+    const iP=h.findIndex(x=>/part/.test(x));
+    const iQ=h.findIndex(x=>/qty|quantity|count/.test(x));
+    if(iP<0||iQ<0) return {};
+    const rec={}; for(const r of tableObj.rows){ const p=String(r[iP]||'').trim(); const q=toNum(r[iQ]); if(p) rec[p]=(rec[p]||0)+q; }
+    return rec;
+  }
+  function computeCounts(invTable, countsMap){
+    const m=mapInventory(invTable.headers);
+    const out=[];
+    for(const r of invTable.rows){
+      const part=strf(r,m.part); if(!part) continue;
+      const qoh=numf(r,m.qoh); const cost=numf(r,m.cost);
+      const counted = countsMap[part] ?? null; if(counted==null) continue;
+      const diff = counted - qoh; const value = diff*cost;
+      out.push({part,qoh,counted,diff,value});
+    }
+    out.sort((a,b)=>Math.abs(b.value)-Math.abs(a.value));
+    return out;
+  }
+  function renderCounts(rows){
+    window._counts=rows;
+    const el=document.getElementById('countsTable');
+    const thead='<tr>'+['Part','System QOH','Counted','Diff','Value $'].map(h=>`<th>${h}</th>`).join('')+'</tr>';
+    const tbody=rows.map(r=>`<tr>
+      <td>${r.part}</td><td>${r.qoh}</td><td>${r.counted}</td><td>${r.diff}</td><td>${fmtMoney(r.value)}</td>
+    </tr>`).join('');
+    el.querySelector('thead').innerHTML=thead; el.querySelector('tbody').innerHTML=tbody;
+  }
+
+  // ---------- Obsolescence ----------
+  function computeObsolescence(invTable,S){
+    const m=mapInventory(invTable.headers);
+    const today = S.closeDate? (parseDate(S.closeDate)||new Date()) : new Date();
+    const buckets=[
+      {name:'> 24 mo',min:24,max:1e9},
+      {name:'18–24 mo',min:18,max:24},
+      {name:'12–18 mo',min:12,max:18},
+      {name:'6–12 mo',min:6,max:12},
+      {name:'< 6 mo',min:0,max:6},
+      {name:'No sale date',min:null,max:null},
+    ];
+    const lines=[];
+    for(const r of invTable.rows){
+      const part=strf(r,m.part); if(!part) continue;
+      const qoh=numf(r,m.qoh); const cost=numf(r,m.cost); const last=datef(r,m.lastSold);
+      if(qoh<=0) continue;
+      let months = last ? monthsBetween(last, today) : null;
+      let bucket='No sale date';
+      if(months!=null){ for(const b of buckets){ if(months>=b.min && months<b.max){ bucket=b.name; break; } } }
+      const value=qoh*cost;
+      lines.push({part,qoh,cost,value,lastSold:last? last.toISOString().slice(0,10):'', bucket});
+    }
+    lines.sort((a,b)=> (b.bucket==='No sale date') - (a.bucket==='No sale date') || (b.value - a.value));
+    return lines;
+  }
+  function renderObsolescence(rows){
+    window._obs=rows;
+    const el=document.getElementById('obsTable');
+    const thead='<tr>'+['Part','QOH','Cost','Value $','Last Sold','Bucket'].map(h=>`<th>${h}</th>`).join('')+'</tr>';
+    const tbody=rows.map(r=>`<tr>
+      <td>${r.part}</td><td>${r.qoh}</td><td>${fmtMoney(r.cost)}</td><td>${fmtMoney(r.value)}</td>
+      <td>${r.lastSold||''}</td><td>${r.bucket}</td>
+    </tr>`).join('');
+    el.querySelector('thead').innerHTML=thead; el.querySelector('tbody').innerHTML=tbody;
+  }
+
+  // ---------- Mappers & utils ----------
+  function table(rows){ return {headers: rows[0].map(x=>x.trim()), rows: rows.slice(1)}; }
+  function norm(s){ return (s||'').toString().toLowerCase().replace(/\s+/g,'').replace(/[^a-z0-9_]/g,''); }
+  function mapInventory(h){ const n=h.map(norm); return {
+    part: idx(n,['part','partnumber','partno','p/n','part_num','partnum']),
+    qoh: idx(n,['qoh','onhand','qtyonhand','quantityonhand']),
+    cost: idx(n,['cost','unitcost','avgcost','averagecost']),
+    bin: idx(n,['bin','location','binloc','binlocation']),
+    lastSold: idx(n,['lastsold','lastsolddate','lastsale','lastsaledate']),
+  }; }
+  function idx(n,keys){ for(let i=0;i<n.length;i++){ for(const k of keys){ if(n[i]===k) return i; if(n[i].startsWith(k)) return i; } } return -1; }
+  function strf(r,i){ return i>=0 ? String(r[i]||'').trim() : ''; }
+  function numf(r,i){ return i>=0 ? toNum(r[i]) : 0; }
+  function datef(r,i){ return i>=0 ? parseDate(r[i]) : null; }
+
+  function parseCSV(text){
+    text=text.replace(/\r\n/g,'\n').replace(/\r/g,'\n');
+    const lines=text.split('\n').filter(l=>l.trim().length>0);
+    const rows=[];
+    for(const line of lines){
+      const out=[]; let cur=''; let q=false;
+      for(let i=0;i<line.length;i++){
+        const ch=line[i];
+        if(ch==='\"'){ if(q && line[i+1]==='\"'){cur+='\"'; i++;} else { q=!q; } }
+        else if(ch===',' && !q){ out.push(cur); cur=''; }
+        else { cur+=ch; }
+      }
+      out.push(cur); rows.push(out.map(f=>f.trim()));
+    }
+    return rows;
+  }
+  function toNum(x){ if(x==null) return 0; const s=String(x).replace(/[$, ]/g,'').trim(); const v=parseFloat(s); return isFinite(v)?v:0; }
+  function parseDate(val){ if(!val) return null; const s=String(val).trim(); if(!s) return null;
+    let m=s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/); if(m) return new Date(+m[1],+m[2]-1,+m[3]);
+    m=s.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{2,4})$/); if(m){ let y=+m[3]; if(y<100) y+=2000; return new Date(y,+m[1]-1,+m[2]); }
+    const d=new Date(s); return isNaN(d)?null:d;
+  }
+  function monthsBetween(d1,d2){ if(!d1||!d2) return null; const years=d2.getFullYear()-d1.getFullYear(); const months=d2.getMonth()-d1.getMonth(); const days=d2.getDate()-d1.getDate(); return years*12+months+(days>=0?0:-1); }
+  function sum(arr){ if(!Array.isArray(arr)) arr=[arr]; return arr.reduce((a,b)=>a+(Number(b)||0),0); }
+  function ts(){ return new Date().toISOString().slice(0,19).replace(/:/g,'-'); }
+  function downloadText(text,name,type){ const blob=new Blob([text],{type}); const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download=name; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url); }
+  function truthy(s){ return /^(y|yes|true|t|1|x)$/i.test(String(s||'')); }
+  function fmtMoney(v){ if(v==null) return ''; const neg=v<0; const n=Math.abs(v); return (neg?'-':'')+'$'+n.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}); }
+
+  // ---------- Templates ----------
+  function templateInventory(){
+    return 'PartNumber,Description,QOH,Cost,Bin,Last_Sold\n04152-YZZA1,Oil Filter,120,3.50,A-01,2025-08-15\n17801-0P010,Air Filter,50,9.10,B-14,2024-10-01\n';
+  }
+  function templateSalesHistory(){
+    return 'PartNumber,Month,Qty\n04152-YZZA1,2024-09,60\n04152-YZZA1,2024-10,58\n04152-YZZA1,2024-11,65\n04152-YZZA1,2024-12,70\n04152-YZZA1,2025-01,55\n04152-YZZA1,2025-02,52\n04152-YZZA1,2025-03,61\n04152-YZZA1,2025-04,64\n04152-YZZA1,2025-05,60\n04152-YZZA1,2025-06,59\n04152-YZZA1,2025-07,63\n04152-YZZA1,2025-08,63\n';
+  }
+  function templateSOP(){
+    return 'SO_Number,Customer,PartNumber,Qty,Deposit,Ext,Arrived,Closed\nSO001,Smith,04152-YZZA1,1,50,200,FALSE,FALSE\n';
+  }
+  function templateCounts(){
+    return 'PartNumber,CountQty\n04152-YZZA1,118\n17801-0P010,53\n';
+  }
+  function templateReturns(){
+    return 'RGA,Status,Qty,Unit_Cost,Amount\nRGA-001,In-Transit,4,30.00,120.00\n';
+  }
+  function downloadAllTemplates(){
+    downloadText(templateInventory(),'template_Inventory.csv','text/csv');
+    downloadText(templateSalesHistory(),'template_Sales_12M.csv','text/csv');
+    downloadText(templateSOP(),'template_SOP.csv','text/csv');
+    downloadText(templateCounts(),'template_PhysicalCounts.csv','text/csv');
+    downloadText(templateReturns(),'template_Returns.csv','text/csv');
+  }
+
+  // init
+  updateStatus();
+</script>
+</body>
+</html>
